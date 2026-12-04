@@ -63,6 +63,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends mariadb-client
+          # Newer clients insist on TLS, which the service container does
+          # not offer. Said once for every client call, bench's own included.
+          printf '[client]\nskip-ssl\n' > ~/.my.cnf
 
       - name: Let the database speak utf8mb4
         run: |
