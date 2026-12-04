@@ -111,12 +111,17 @@ jobs:
         run: |
           bench get-app erpnext_germany $GITHUB_WORKSPACE
           bench get-app erpnext --branch version-15
+          # ERPNext's own test company reaches into Payment Gateway, which
+          # lives in the payments app, and Business Trip settles into an
+          # Expense Claim, which is HRMS.
+          bench get-app payments --branch version-15
+          bench get-app hrms --branch version-15
           bench setup requirements --dev
           # bench run-tests collects every test_*.py, including the ones that
           # are plain pytest and never see a site. They import pytest.
           ./env/bin/pip install pytest
           bench new-site --db-root-password root --admin-password admin test_site
-          bench --site test_site install-app erpnext
+          bench --site test_site install-app erpnext payments hrms
           bench --site test_site install-app erpnext_germany
           bench build
         env:
@@ -126,6 +131,9 @@ jobs:
         working-directory: /home/runner/frappe-bench
         run: |
           bench --site test_site set-config allow_tests true
+          # A test company pulls ERPNext's default warehouses behind it, and
+          # those need master data the setup wizard normally creates.
+          bench --site test_site execute erpnext.setup.utils.before_tests
           bench --site test_site run-tests --app erpnext_germany
         env:
           TYPE: server
