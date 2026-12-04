@@ -2610,3 +2610,51 @@ msgstr "{0} Befunde"
 
 msgid "Only Lines With Findings"
 msgstr "Nur Zeilen mit Befunden"
+
+msgid "Saldenvortrag Pruefung"
+msgstr "Saldenvortrag-Prüfung"
+
+msgid "OK"
+msgstr "OK"
+
+msgid "Opening entry booked in the next year"
+msgstr "Eröffnungsbuchung im Folgejahr gebucht"
+
+msgid "Result of the year not closed"
+msgstr "Jahresergebnis nicht abgeschlossen"
+
+msgid "No Period Closing Voucher"
+msgstr "Kein Periodenabschlussbeleg"
+
+msgid "Ledger and open items differ"
+msgstr "Hauptbuch und offene Posten weichen ab"
+
+msgid "Payment not allocated to open invoice"
+msgstr "Zahlung keiner offenen Rechnung zugeordnet"
+
+msgid "Entries without party"
+msgstr "Buchungen ohne Partei"
+
+msgid "Closing Balance"
+msgstr "Schlusssaldo"
+
+msgid "Opening Entries Next Year"
+msgstr "Eröffnungsbuchungen Folgejahr"
+
+msgid "Opening Balance Next Year"
+msgstr "Eröffnungssaldo Folgejahr"
+
+msgid "Open Items"
+msgstr "Offene Posten"
+
+msgid "Result of the Year"
+msgstr "Jahresergebnis"
+
+msgid "Balance Sheet Accounts"
+msgstr "Bilanzkonten"
+
+msgid "Debtors and Creditors"
+msgstr "Debitoren und Kreditoren"
+
+msgid "Profit and loss accounts at year end"
+msgstr "GuV-Konten zum Jahresende"
