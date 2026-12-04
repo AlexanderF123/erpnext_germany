@@ -142,7 +142,9 @@ def reversal_vouchers(company: str | list[str] | tuple[str, ...]):
 	)
 
 
-def reversal_sides(gl_entry, company: str | list[str] | tuple[str, ...]) -> tuple:
+def reversal_sides(
+	gl_entry, company: str | list[str] | tuple[str, ...], in_company_currency: bool = False
+) -> tuple:
 	"""Debit and credit of a single ledger row, read the German way.
 
 	An ordinary entry counts on the side it was booked on. A reversal counts
@@ -156,23 +158,22 @@ def reversal_sides(gl_entry, company: str | list[str] | tuple[str, ...]) -> tupl
 	Summen- und Saldenliste counts it as a negative debit agrees on the
 	balance and disagrees on the turnover -- and the turnover is the figure a
 	tax advisor compares.
+
+	Read in the currency of the account unless the company currency is asked
+	for. A group asks for it: its accounts belong to several companies, and
+	figures can only be added up in the currency the books are kept in.
 	"""
+	entry_debit = gl_entry.debit if in_company_currency else gl_entry.debit_in_account_currency
+	entry_credit = gl_entry.credit if in_company_currency else gl_entry.credit_in_account_currency
+
 	# The voucher type is part of the test as well: a name only identifies a
 	# document together with its doctype.
 	is_reversal = (gl_entry.voucher_type == "Journal Entry") & gl_entry.voucher_no.isin(
 		reversal_vouchers(company)
 	)
 
-	debit = (
-		Case()
-		.when(is_reversal, 0 - gl_entry.credit_in_account_currency)
-		.else_(gl_entry.debit_in_account_currency)
-	)
-	credit = (
-		Case()
-		.when(is_reversal, 0 - gl_entry.debit_in_account_currency)
-		.else_(gl_entry.credit_in_account_currency)
-	)
+	debit = Case().when(is_reversal, 0 - entry_credit).else_(entry_debit)
+	credit = Case().when(is_reversal, 0 - entry_debit).else_(entry_credit)
 
 	return debit, credit
 
@@ -197,9 +198,11 @@ def reversal_links(names: list[str]) -> dict[str, str]:
 	}
 
 
-def net_of_reversals(gl_entry, company: str | list[str] | tuple[str, ...]) -> tuple:
+def net_of_reversals(
+	gl_entry, company: str | list[str] | tuple[str, ...], in_company_currency: bool = False
+) -> tuple:
 	"""The same reading, summed over an aggregate."""
-	debit, credit = reversal_sides(gl_entry, company)
+	debit, credit = reversal_sides(gl_entry, company, in_company_currency)
 	return Sum(debit), Sum(credit)
 
 

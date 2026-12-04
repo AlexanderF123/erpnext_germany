@@ -224,6 +224,11 @@ def get_data(
 
 	accounts = get_accounts(account_names)
 	hide_empty_rows = cint(filters.hide_empty_rows)
+	# A group is read in the currency its companies keep their books in, so
+	# that is the currency its rows have to name -- not the account's own.
+	group_currency = (
+		frappe.get_cached_value("Company", filters.company, "default_currency") if companies else None
+	)
 
 	rows = []
 	for name in account_names:
@@ -239,6 +244,9 @@ def get_data(
 			month_end,
 			with_previous_year,
 		)
+		if group_currency:
+			row.account_currency = group_currency
+
 		if hide_empty_rows and is_empty(row):
 			continue
 

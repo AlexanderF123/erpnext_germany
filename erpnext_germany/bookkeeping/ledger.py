@@ -20,6 +20,7 @@ from datetime import date
 from typing import NamedTuple
 
 import frappe
+from frappe import _
 from frappe.utils.nestedset import get_descendants_of
 
 from erpnext_germany.bookkeeping.reversal import net_of_reversals
@@ -93,7 +94,9 @@ def get_totals(scope: LedgerScope) -> dict[str, frappe._dict]:
 	of inflating both sides.
 	"""
 	gl_entry = frappe.qb.DocType("GL Entry")
-	debit, credit = net_of_reversals(gl_entry, scope.in_scope)
+	# A group is added up in the currency its companies keep their books in;
+	# a single company reads each account in the account's own currency.
+	debit, credit = net_of_reversals(gl_entry, scope.in_scope, in_company_currency=bool(scope.companies))
 
 	query = scope.apply(
 		frappe.qb.from_(gl_entry)
@@ -120,8 +123,29 @@ def get_companies(company: str) -> tuple[str, ...] | None:
 	for when it is chosen is the sum of the companies below it. No elimination
 	of intra-group balances happens here: this is the plain sum, and it says so
 	wherever it is printed.
+
+	The companies have to keep their books in one currency. Figures in
+	different currencies cannot be added up, and converting them is a
+	consolidation with rates and dates of its own -- not something to do in
+	passing, so the evaluation is refused instead.
 	"""
 	if not company or not frappe.get_cached_value("Company", company, "is_group"):
 		return None
 
-	return (company, *get_descendants_of("Company", company))
+	companies = (company, *get_descendants_of("Company", company))
+	check_one_currency(company, companies)
+	return companies
+
+
+def check_one_currency(group: str, companies: tuple[str, ...]):
+	"""Refuse a group whose companies keep their books in different currencies."""
+	currencies = sorted(
+		set(frappe.get_all("Company", filters={"name": ("in", list(companies))}, pluck="default_currency"))
+	)
+	if len(currencies) > 1:
+		frappe.throw(
+			_(
+				"The companies of {0} keep their books in different currencies ({1}). "
+				"A group evaluation adds their figures up and cannot do that across currencies."
+			).format(group, ", ".join(currencies))
+		)
