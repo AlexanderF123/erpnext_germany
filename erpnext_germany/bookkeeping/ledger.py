@@ -21,9 +21,14 @@ from typing import NamedTuple
 
 import frappe
 from frappe import _
+from frappe.utils import flt
 from frappe.utils.nestedset import get_descendants_of
 
+from erpnext_germany.bookkeeping.account_ranges import AccountRange, covered_by
 from erpnext_germany.bookkeeping.reversal import net_of_reversals
+
+# Amounts below this count as no movement at all.
+ROUNDING_TOLERANCE = 0.005
 
 
 class LedgerScope(NamedTuple):
@@ -106,6 +111,67 @@ def get_totals(scope: LedgerScope) -> dict[str, frappe._dict]:
 	)
 
 	return {row.account: row for row in query.run(as_dict=True)}
+
+
+def get_ledger_accounts(companies: tuple[str, ...]) -> dict[str, frappe._dict]:
+	"""The ledger accounts of the company, or of every company of a group.
+
+	Shared by the evaluations that assign accounts to lines by number, so that
+	the BWA and the UStVA label an account -- and name its company in a group --
+	the same way.
+	"""
+	rows = frappe.get_all(
+		"Account",
+		filters={"company": ("in", list(companies)), "is_group": 0},
+		fields=[
+			"name",
+			"account_number",
+			"account_name",
+			"account_label",
+			"root_type",
+			"account_type",
+			"company",
+		],
+	)
+	for_group = len(companies) > 1
+	abbreviations = (
+		dict(
+			frappe.get_all(
+				"Company", filters={"name": ("in", list(companies))}, fields=["name", "abbr"], as_list=True
+			)
+		)
+		if for_group
+		else {}
+	)
+	for row in rows:
+		row.label = row.account_label or row.account_name
+		if for_group:
+			# The same number occurs once per company; say whose account it is.
+			row.label = f"{row.label} ({abbreviations.get(row.company) or row.company})"
+
+	return {row.name: row for row in rows}
+
+
+def assign_accounts(
+	ranges_by_line: dict[object, tuple[AccountRange, ...]],
+	accounts: dict[str, frappe._dict],
+) -> dict[object, list[str]]:
+	"""Which accounts each line of a form covers, by the line's key.
+
+	Worked out once per evaluation, so every column and every check of it
+	reads the same arrangement.
+	"""
+	return {
+		key: sorted(name for name, account in accounts.items() if covered_by(account.account_number, ranges))
+		for key, ranges in ranges_by_line.items()
+	}
+
+
+def movement(totals: dict[str, frappe._dict], names: list[str]) -> tuple[float, float]:
+	"""Debit and credit of the given accounts in one reading of the ledger."""
+	debit = sum(flt(totals.get(name, {}).get("debit")) for name in names)
+	credit = sum(flt(totals.get(name, {}).get("credit")) for name in names)
+	return debit, credit
 
 
 def get_cost_centers(cost_center: str | None) -> list[str] | None:

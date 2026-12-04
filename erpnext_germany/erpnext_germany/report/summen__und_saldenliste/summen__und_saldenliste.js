@@ -69,7 +69,7 @@ frappe.query_reports["Summen- und Saldenliste"] = {
 
 	formatter(value, row, column, data, default_formatter) {
 		if (column.fieldname === "account" && data && data.account) {
-			return get_ledger_link(data);
+			return erpnext_germany.account_sheet.row_link(data);
 		}
 
 		return default_formatter(value, row, column, data);
@@ -81,23 +81,4 @@ function get_previous_month() {
 	const date = new Date();
 	date.setDate(0); // set to last day of previous month
 	return date.getMonth() + 1; // getMonth() is 0-indexed
-}
-
-function get_ledger_link(data) {
-	/* Link an account to its Kontoblatt for the evaluated period.
-
-	The period boundaries are supplied by the report itself, so the dates always
-	match the figures in the row, and the link itself is built in one place for
-	every evaluation in this app. */
-	const filters = frappe.query_report.get_filter_values();
-
-	return erpnext_germany.account_sheet.link({
-		// The account's own company: under a group the chosen company is the
-		// group, and the Kontoblatt is kept per company.
-		company: data.company || filters.company,
-		account: data.account,
-		from_date: data.period_from_date,
-		to_date: data.period_to_date,
-		cost_center: filters.cost_center,
-	});
 }

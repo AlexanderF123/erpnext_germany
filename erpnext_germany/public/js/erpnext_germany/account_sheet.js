@@ -35,6 +35,27 @@ Object.assign(erpnext_germany.account_sheet, {
 		return `<a href="${this.url(params)}">${text}</a>`;
 	},
 
+	/** The account of a report row, linked for exactly the period of that row.
+	 *
+	 * The period comes from the row, so the dates always match its figures.
+	 * The company is the account's own: under a group the chosen company is
+	 * the group, and the Kontoblatt is kept per company.
+	 */
+	row_link(data, label) {
+		const filters = frappe.query_report.get_filter_values();
+
+		return this.link(
+			{
+				company: data.company || filters.company,
+				account: data.account,
+				from_date: data.period_from_date,
+				to_date: data.period_to_date,
+				cost_center: filters.cost_center,
+			},
+			label
+		);
+	},
+
 	/** Show a filed document beside the sheet, without leaving it.
 	 *
 	 * A panel rather than a new tab: looking up what a booking was about is

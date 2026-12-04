@@ -12,7 +12,9 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
-from erpnext_germany.bookkeeping.bwa import ACCOUNTS, RATIO, ROW_TYPES, Row, parse_ranges
+from erpnext_germany.bookkeeping.account_ranges import parse_ranges
+from erpnext_germany.bookkeeping.bwa import ACCOUNTS, RATIO, ROW_TYPES, Row
+from erpnext_germany.bookkeeping.evaluation_schema import ensure_single_default
 
 
 class BWASchema(Document):
@@ -20,7 +22,7 @@ class BWASchema(Document):
 		self.validate_row_numbers()
 		self.validate_ranges()
 		self.validate_spans()
-		self.validate_single_default()
+		ensure_single_default(self)
 
 	def validate_row_numbers(self):
 		"""Numbers are what the result lines point at, so they have to be unique.
@@ -87,19 +89,6 @@ class BWASchema(Document):
 						row.row_number, row.reference_row
 					)
 				)
-
-	def validate_single_default(self):
-		"""Exactly one arrangement can be the one the report opens with."""
-		if not self.is_default:
-			return
-
-		for other in frappe.get_all(
-			"BWA Schema", filters={"is_default": 1, "name": ("!=", self.name)}, pluck="name"
-		):
-			# Through the document, so the change is versioned like any other.
-			schema = frappe.get_doc("BWA Schema", other)
-			schema.is_default = 0
-			schema.save()
 
 	def as_rows(self) -> list[Row]:
 		"""The form in the shape the arithmetic works on."""
