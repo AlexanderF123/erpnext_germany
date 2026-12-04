@@ -2571,3 +2571,42 @@ msgstr "Eine Kontonummer oder ein Bereich pro Zeile, z. B. 440000-440099. Zeilen
 
 msgid "Umsatzsteuer-Voranmeldung"
 msgstr "Umsatzsteuer-Voranmeldung"
+
+msgid "Erloeskonto Pruefung"
+msgstr "Erlöskonto-Prüfung"
+
+msgid "No account"
+msgstr "Kein Konto"
+
+msgid "Account does not exist"
+msgstr "Konto existiert nicht"
+
+msgid "Account of another company"
+msgstr "Konto eines anderen Unternehmens"
+
+msgid "Account disabled"
+msgstr "Konto deaktiviert"
+
+msgid "Account without number"
+msgstr "Konto ohne Kontonummer"
+
+msgid "Positive amount on an account that is not Income"
+msgstr "Positiver Betrag auf einem Konto, das kein Ertragskonto ist"
+
+msgid "Deviates from the item's default income account"
+msgstr "Weicht vom Standard-Erlöskonto des Artikels ab"
+
+msgid "Line"
+msgstr "Zeile"
+
+msgid "Tax"
+msgstr "Steuer"
+
+msgid "Default Income Account"
+msgstr "Standard-Erlöskonto"
+
+msgid "{0} findings"
+msgstr "{0} Befunde"
+
+msgid "Only Lines With Findings"
+msgstr "Nur Zeilen mit Befunden"
