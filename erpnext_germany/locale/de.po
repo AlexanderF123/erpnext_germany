@@ -2485,8 +2485,8 @@ msgstr "Kennzahl"
 msgid "Bemessungsgrundlage"
 msgstr "Bemessungsgrundlage"
 
-msgid "Account {0} is covered by Kennzahl {1} and by Kennzahl {2}."
-msgstr "Das Konto {0} ist sowohl Kennzahl {1} als auch Kennzahl {2} zugeordnet."
+msgid "Kennzahl {0} ({1}) and Kennzahl {2} ({3}) cover the same accounts."
+msgstr "Kennzahl {0} ({1}) und Kennzahl {2} ({3}) umfassen dieselben Konten."
 
 msgid "Account Declared Twice"
 msgstr "Konto doppelt erklärt"

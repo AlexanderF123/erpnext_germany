@@ -90,7 +90,7 @@ frappe.query_reports["Betriebswirtschaftliche Auswertung"] = {
 	initial_depth: 0,
 
 	onload(report) {
-		set_default_schema(report);
+		erpnext_germany.evaluation.set_default_schema(report, "bwa_schema", "BWA Schema");
 		report.page.add_inner_button(__("BWA and Summen- und Saldenliste (PDF)"), () =>
 			download_both_as_pdf()
 		);
@@ -98,12 +98,12 @@ frappe.query_reports["Betriebswirtschaftliche Auswertung"] = {
 
 	formatter(value, row, column, data, default_formatter) {
 		if (column.fieldname === "label" && data && data.account) {
-			return get_ledger_link(data, data.label);
+			return erpnext_germany.account_sheet.row_link(data, data.label);
 		}
 
 		// The Summen- und Saldenliste names its accounts in a column of its own.
 		if (column.fieldname === "account" && data && data.account) {
-			return get_ledger_link(data);
+			return erpnext_germany.account_sheet.row_link(data);
 		}
 
 		// A ratio line holds a percentage in the same columns the other lines
@@ -121,22 +121,6 @@ frappe.query_reports["Betriebswirtschaftliche Auswertung"] = {
 		return formatted;
 	},
 };
-
-function set_default_schema(report) {
-	/* Open on the arrangement marked as the default, so the report is usable
-	without a decision the first time it is opened. */
-	if (frappe.query_report.get_filter_value("bwa_schema")) {
-		return;
-	}
-
-	frappe.db
-		.get_value("BWA Schema", { is_default: 1, disabled: 0 }, "name")
-		.then(({ message }) => {
-			if (message && message.name) {
-				report.set_filter_value("bwa_schema", message.name);
-			}
-		});
-}
 
 function get_previous_month() {
 	/* Return the 1-indexed number of the previous month */
@@ -158,26 +142,4 @@ function download_both_as_pdf() {
 
 	const query = new URLSearchParams({ filters: JSON.stringify(filters) });
 	window.open(`/api/method/erpnext_germany.bookkeeping.evaluation_pdf.download?${query}`);
-}
-
-function get_ledger_link(data, label) {
-	/* Link an account to its Kontoblatt for the evaluated period.
-
-	The period boundaries are supplied by the report itself, so the dates always
-	match the figures in the row, and the link itself is built in one place for
-	every evaluation in this app. */
-	const filters = frappe.query_report.get_filter_values();
-
-	return erpnext_germany.account_sheet.link(
-		{
-			// The account's own company: under a group the chosen company is
-			// the group, and the Kontoblatt is kept per company.
-			company: data.company || filters.company,
-			account: data.account,
-			from_date: data.period_from_date,
-			to_date: data.period_to_date,
-			cost_center: filters.cost_center,
-		},
-		label
-	);
 }

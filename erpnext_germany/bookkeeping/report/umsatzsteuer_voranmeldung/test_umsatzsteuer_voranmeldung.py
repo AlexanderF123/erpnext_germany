@@ -178,31 +178,6 @@ class TestUmsatzsteuerVoranmeldung(FrappeTestCase):
 		labels = [row["label"] for row in self.run_report()]
 		self.assertFalse(any(EXCLUDED_REVENUE_NUMBER in label for label in labels))
 
-	def test_an_account_under_two_kennzahlen_is_refused(self):
-		ensure_schema(
-			[
-				{
-					"code": "81",
-					"label": "A",
-					"row_type": "Tax Base",
-					"sign": "+",
-					"rate": 19,
-					"accounts": "91100-91199",
-				},
-				{
-					"code": "86",
-					"label": "B",
-					"row_type": "Tax Base",
-					"sign": "+",
-					"rate": 7,
-					"accounts": "91100",
-				},
-			]
-		)
-
-		with self.assertRaises(frappe.ValidationError):
-			self.run_report()
-
 	def test_a_period_that_ends_before_it_starts_is_refused(self):
 		with self.assertRaises(frappe.ValidationError):
 			self.run_report(from_date="2026-06-30", to_date="2026-06-01")

@@ -78,6 +78,19 @@ class TestUStVASchema(FrappeTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			schema([base_row()], excluded_accounts="abc").insert()
 
+	def test_two_kennzahlen_cannot_cover_the_same_account(self):
+		with self.assertRaises(frappe.ValidationError):
+			schema([base_row("81", accounts="440000-440099"), base_row("86", accounts="440050")]).insert()
+
+	def test_adjacent_ranges_of_two_kennzahlen_are_accepted(self):
+		schema([base_row("81", accounts="440000-440099"), base_row("86", accounts="440100")]).insert()
+
+	def test_a_kennzahl_is_stored_without_surrounding_spaces(self):
+		doc = schema([base_row(" 81 ")])
+		doc.insert()
+
+		self.assertEqual(doc.rows[0].code, "81")
+
 	def test_only_one_form_is_the_default(self):
 		first = schema([base_row()], is_default=1)
 		first.insert()

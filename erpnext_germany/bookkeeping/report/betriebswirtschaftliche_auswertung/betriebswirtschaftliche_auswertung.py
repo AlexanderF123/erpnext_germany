@@ -26,22 +26,23 @@ from datetime import date
 import frappe
 from babel.dates import format_date
 from frappe import _
-from frappe.utils import cint, flt
+from frappe.utils import cint
 
-from erpnext_germany.bookkeeping.bwa import ACCOUNTS, RATIO, covered_by, deviation, evaluate, row_amount
+from erpnext_germany.bookkeeping.account_ranges import row_amount
+from erpnext_germany.bookkeeping.bwa import ACCOUNTS, RATIO, deviation, evaluate
 from erpnext_germany.bookkeeping.ledger import (
+	ROUNDING_TOLERANCE,
 	LedgerScope,
+	assign_accounts,
 	get_companies,
 	get_cost_centers,
 	get_ledger_accounts,
 	get_totals,
+	movement,
 )
 from erpnext_germany.utils.periods import get_month_range, shift_years
 
 PROFIT_AND_LOSS_ROOT_TYPES = ("Income", "Expense")
-
-# Amounts below this count as no movement at all.
-ROUNDING_TOLERANCE = 0.005
 
 # What the page shows. The second is the Summen- und Saldenliste for the same
 # company and month, so the proof can be read without leaving the sheet.
@@ -165,7 +166,8 @@ def get_data(
 
 	accounts = get_ledger_accounts(companies or (filters.company,))
 	rows = schema.as_rows()
-	assignment = assign_accounts(rows, accounts)
+	ranges = {row.number: row.ranges for row in rows if row.row_type == ACCOUNTS}
+	assignment = assign_accounts(ranges, accounts)
 
 	values = {key: evaluate(rows, row_amounts(rows, assignment, period)) for key, period in totals.items()}
 
@@ -180,31 +182,13 @@ def get_data(
 	return data
 
 
-def assign_accounts(rows, accounts: dict[str, frappe._dict]) -> dict[int, list[str]]:
-	"""Which accounts each line of the form covers.
-
-	Worked out once for the whole report: the same assignment has to hold for
-	every column, or the comparison with last year would compare two
-	different arrangements.
-	"""
-	return {
-		row.number: sorted(
-			name for name, account in accounts.items() if covered_by(account.account_number, row.ranges)
-		)
-		for row in rows
-		if row.row_type == ACCOUNTS
-	}
-
-
 def row_amounts(rows, assignment: dict[int, list[str]], totals: dict) -> dict[int, float]:
 	amounts = {}
 	for row in rows:
 		if row.row_type != ACCOUNTS:
 			continue
 
-		debit = sum(flt(totals.get(name, {}).get("debit")) for name in assignment[row.number])
-		credit = sum(flt(totals.get(name, {}).get("credit")) for name in assignment[row.number])
-		amounts[row.number] = row_amount(row.sign, debit, credit)
+		amounts[row.number] = row_amount(row.sign, *movement(totals, assignment[row.number]))
 
 	return amounts
 
@@ -239,12 +223,7 @@ def account_rows(
 	"""
 	rows = []
 	for name in names:
-		figures = {
-			key: row_amount(
-				row.sign, flt(period.get(name, {}).get("debit")), flt(period.get(name, {}).get("credit"))
-			)
-			for key, period in totals.items()
-		}
+		figures = {key: row_amount(row.sign, *movement(period, [name])) for key, period in totals.items()}
 		detail = detail_row(accounts[name], name, figures, month_start, month_end)
 		if detail:
 			rows.append(detail)
@@ -299,10 +278,7 @@ def unassigned_rows(
 		if name in covered or account.root_type not in PROFIT_AND_LOSS_ROOT_TYPES:
 			continue
 
-		figures = {
-			key: flt(period.get(name, {}).get("credit")) - flt(period.get(name, {}).get("debit"))
-			for key, period in totals.items()
-		}
+		figures = {key: row_amount(1, *movement(period, [name])) for key, period in totals.items()}
 		detail = detail_row(account, name, figures, month_start, month_end)
 		if detail:
 			loose.append(detail)

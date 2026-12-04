@@ -13,8 +13,8 @@ What the report adds to the arrangement is a check it cannot do for itself:
 every income or tax account that moved in the period and that no Kennzahl
 covers is listed below the return, unless the schema excludes it on purpose.
 A return that silently leaves a revenue account out is the expensive kind of
-wrong. And an account that two Kennzahlen cover is refused outright, because
-it would be declared twice.
+wrong. An account under two Kennzahlen cannot occur: the UStVA Schema refuses
+overlapping ranges when it is saved.
 
 Chosen for a group company, the return is the sum of the companies below it,
 which is what the controlling company of an Organschaft declares.
@@ -24,19 +24,19 @@ from datetime import date
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt, getdate
+from frappe.utils import cint, getdate
 
-from erpnext_germany.bookkeeping.bwa import covered_by, row_amount
+from erpnext_germany.bookkeeping.account_ranges import covered_by, row_amount
 from erpnext_germany.bookkeeping.ledger import (
+	ROUNDING_TOLERANCE,
 	LedgerScope,
+	assign_accounts,
 	get_companies,
 	get_ledger_accounts,
 	get_totals,
+	movement,
 )
 from erpnext_germany.bookkeeping.ustva import BASE, PAYABLE_CODE, Line, line_of, payable
-
-# Amounts below this count as no movement at all.
-ROUNDING_TOLERANCE = 0.005
 
 # Accounts that belong in a return: revenue, and the accounts tax is booked to.
 INCOME_ROOT_TYPE = "Income"
@@ -61,7 +61,7 @@ def execute(filters=None):
 	accounts = get_ledger_accounts(companies or (filters.company,))
 
 	rows = schema.as_rows()
-	assignment = assign_accounts(rows, accounts)
+	assignment = assign_accounts({row.code: row.ranges for row in rows}, accounts)
 	lines = {row.code: line_of(row, *movement(totals, assignment[row.code])) for row in rows}
 
 	data = []
@@ -109,41 +109,6 @@ def get_columns() -> list[dict]:
 		{"fieldname": "base", "label": _("Bemessungsgrundlage"), "fieldtype": "Currency", "width": 170},
 		{"fieldname": "tax", "label": _("Tax"), "fieldtype": "Currency", "width": 150},
 	]
-
-
-def assign_accounts(rows, accounts: dict[str, frappe._dict]) -> dict[str, list[str]]:
-	"""Which accounts each Kennzahl covers.
-
-	An account under two Kennzahlen would be declared twice, so the return is
-	refused rather than drawn up -- the form has to be corrected first.
-	"""
-	assignment = {
-		row.code: sorted(
-			name for name, account in accounts.items() if covered_by(account.account_number, row.ranges)
-		)
-		for row in rows
-	}
-
-	owner = {}
-	for code, names in assignment.items():
-		for name in names:
-			if name in owner:
-				frappe.throw(
-					_("Account {0} is covered by Kennzahl {1} and by Kennzahl {2}.").format(
-						name, owner[name], code
-					),
-					title=_("Account Declared Twice"),
-				)
-			owner[name] = code
-
-	return assignment
-
-
-def movement(totals: dict, names: list[str]) -> tuple[float, float]:
-	"""Debit and credit of the given accounts in the period."""
-	debit = sum(flt(totals.get(name, {}).get("debit")) for name in names)
-	credit = sum(flt(totals.get(name, {}).get("credit")) for name in names)
-	return debit, credit
 
 
 def kennzahl_row(
@@ -221,8 +186,7 @@ def unassigned_rows(
 		if not is_tax and account.root_type != INCOME_ROOT_TYPE:
 			continue
 
-		debit, credit = movement(totals, [name])
-		amount = credit - debit
+		amount = row_amount(1, *movement(totals, [name]))
 		if abs(amount) >= ROUNDING_TOLERANCE:
 			loose.append(detail_row(account, name, "tax" if is_tax else "base", amount, from_date, to_date))
 

@@ -51,12 +51,12 @@ frappe.query_reports["Umsatzsteuer-Voranmeldung"] = {
 	initial_depth: 0,
 
 	onload(report) {
-		set_default_schema(report);
+		erpnext_germany.evaluation.set_default_schema(report, "ustva_schema", "UStVA Schema");
 	},
 
 	formatter(value, row, column, data, default_formatter) {
 		if (column.fieldname === "label" && data && data.account) {
-			return get_ledger_link(data, data.label);
+			return erpnext_germany.account_sheet.row_link(data, data.label);
 		}
 
 		const formatted = default_formatter(value, row, column, data);
@@ -67,36 +67,3 @@ frappe.query_reports["Umsatzsteuer-Voranmeldung"] = {
 		return formatted;
 	},
 };
-
-function set_default_schema(report) {
-	/* Open on the arrangement marked as the default, so the report is usable
-	without a decision the first time it is opened. */
-	if (frappe.query_report.get_filter_value("ustva_schema")) {
-		return;
-	}
-
-	frappe.db
-		.get_value("UStVA Schema", { is_default: 1, disabled: 0 }, "name")
-		.then(({ message }) => {
-			if (message && message.name) {
-				report.set_filter_value("ustva_schema", message.name);
-			}
-		});
-}
-
-function get_ledger_link(data, label) {
-	/* Link an account to its Kontoblatt for the period of the return. */
-	const filters = frappe.query_report.get_filter_values();
-
-	return erpnext_germany.account_sheet.link(
-		{
-			// The account's own company: under a group the chosen company is
-			// the group, and the Kontoblatt is kept per company.
-			company: data.company || filters.company,
-			account: data.account,
-			from_date: data.period_from_date,
-			to_date: data.period_to_date,
-		},
-		label
-	);
-}

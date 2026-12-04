@@ -11,7 +11,7 @@ the advance payment or the refund.
 
 Which accounts feed which Kennzahl depends on the chart of accounts, so, as
 with the BWA, the arrangement is data (a UStVA Schema) and this module is what
-reads it. Account ranges are written and read exactly as a BWA's are.
+reads it. Account ranges are those of ``account_ranges``, as on a BWA.
 
 The figures follow the rules of the form rather than the ledger:
 
@@ -28,7 +28,7 @@ office will hold the company to.
 from decimal import ROUND_DOWN, ROUND_HALF_UP, Decimal
 from typing import NamedTuple
 
-from erpnext_germany.bookkeeping.bwa import AccountRange, row_amount
+from erpnext_germany.bookkeeping.account_ranges import AccountRange, row_amount
 
 # What a Kennzahl holds.
 BASE = "Tax Base"

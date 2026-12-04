@@ -3,7 +3,7 @@
 
 import pytest
 
-from erpnext_germany.bookkeeping.bwa import AccountRange
+from erpnext_germany.bookkeeping.account_ranges import AccountRange
 from erpnext_germany.bookkeeping.ustva import (
 	BASE,
 	TAX,

@@ -9,13 +9,16 @@ from frappe import _
 from frappe.utils import add_days, cint, flt
 
 from erpnext_germany.bookkeeping.account_sheet import BALANCE_SHEET_ROOT_TYPES
-from erpnext_germany.bookkeeping.ledger import LedgerScope, get_companies, get_cost_centers, get_totals
+from erpnext_germany.bookkeeping.ledger import (
+	ROUNDING_TOLERANCE,
+	LedgerScope,
+	get_companies,
+	get_cost_centers,
+	get_totals,
+)
 from erpnext_germany.utils.periods import get_month_range, shift_years
 
 DEBIT_ROOT_TYPES = ("Asset", "Expense")
-
-# Amounts below this are treated as zero when hiding empty rows.
-ROUNDING_TOLERANCE = 0.005
 
 # Every column that carries a figure, listed explicitly instead of derived by
 # exclusion, so that adding a descriptive field can never silently make rows
