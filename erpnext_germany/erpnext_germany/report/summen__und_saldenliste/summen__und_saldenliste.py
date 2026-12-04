@@ -9,7 +9,7 @@ from frappe import _
 from frappe.utils import add_days, cint, flt
 
 from erpnext_germany.bookkeeping.account_sheet import BALANCE_SHEET_ROOT_TYPES
-from erpnext_germany.bookkeeping.ledger import LedgerScope, get_cost_centers, get_totals
+from erpnext_germany.bookkeeping.ledger import LedgerScope, get_companies, get_cost_centers, get_totals
 from erpnext_germany.utils.periods import get_month_range, shift_years
 
 DEBIT_ROOT_TYPES = ("Asset", "Expense")
@@ -44,12 +44,13 @@ def execute(filters=None):
 	month_name = format_date(month_start, format="MMMM", locale=frappe.local.lang)
 	with_previous_year = bool(cint(filters.with_previous_year))
 
-	columns = get_columns(month_name, with_previous_year)
-	data = get_data(filters, fiscal_year_start, month_start, month_end, with_previous_year)
+	companies = get_companies(filters.company)
+	columns = get_columns(month_name, with_previous_year, for_group=bool(companies))
+	data = get_data(filters, fiscal_year_start, month_start, month_end, with_previous_year, companies)
 	return columns, data
 
 
-def get_columns(month_name: str, with_previous_year: bool):
+def get_columns(month_name: str, with_previous_year: bool, for_group: bool = False):
 	columns = [
 		{
 			"fieldname": "account",
@@ -64,6 +65,21 @@ def get_columns(month_name: str, with_previous_year: bool):
 			"fieldtype": "Data",
 			"width": 220,
 		},
+		*(
+			# In a group the same account number occurs once per company, and
+			# without the company next to it the list could not be read.
+			[
+				{
+					"fieldname": "company",
+					"label": _("Company"),
+					"fieldtype": "Link",
+					"options": "Company",
+					"width": 200,
+				}
+			]
+			if for_group
+			else []
+		),
 		{
 			"fieldname": "account_currency",
 			"label": _("Currency"),
@@ -180,6 +196,7 @@ def get_data(
 	month_start: date,
 	month_end: date,
 	with_previous_year: bool,
+	companies: tuple[str, ...] | None = None,
 ):
 	cost_centers = get_cost_centers(filters.cost_center)
 	totals = {
@@ -190,6 +207,7 @@ def get_data(
 				to_date=to_date,
 				cost_centers=cost_centers,
 				skip_period_closing=skip_closing,
+				companies=companies,
 			)
 		)
 		for key, from_date, to_date, skip_closing in get_periods(
@@ -257,6 +275,9 @@ def build_row(
 			# the account the same thing.
 			"account_name": account.account_label or account.account_name,
 			"account_number": account.account_number,
+			# Carried along so that a group list can say whose account a row is,
+			# and so that the way to the Kontoblatt leads into the right books.
+			"company": account.company,
 			"account_currency": account.account_currency,
 			"debit_opening_balance": opening_debit,
 			"credit_opening_balance": opening_credit,
@@ -324,6 +345,7 @@ def get_accounts(account_names: set[str]) -> dict[str, frappe._dict]:
 			"account_number",
 			"account_currency",
 			"root_type",
+			"company",
 		],
 	)
 	return {account.name: account for account in accounts}

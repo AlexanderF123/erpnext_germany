@@ -117,8 +117,11 @@ def _build_reversal(original, reason: str, posting_date: str):
 	return reversal
 
 
-def reversal_vouchers(company: str):
+def reversal_vouchers(company: str | list[str] | tuple[str, ...]):
 	"""The reversals of this company, as a subquery over voucher names.
+
+	Several companies may be named at once: a group evaluation reads the
+	ledgers of all its companies in one aggregate.
 
 	A subquery rather than a list of names: an evaluation asks this question
 	inside a ledger aggregate, and handing thousands of names back through
@@ -128,14 +131,18 @@ def reversal_vouchers(company: str):
 	return (
 		frappe.qb.from_(journal_entry)
 		.select(journal_entry.name)
-		.where(journal_entry.company == company)
+		.where(
+			journal_entry.company == company
+			if isinstance(company, str)
+			else journal_entry.company.isin(list(company))
+		)
 		.where(journal_entry.docstatus == 1)
 		.where(journal_entry.general_reversal_of.notnull())
 		.where(journal_entry.general_reversal_of != "")
 	)
 
 
-def reversal_sides(gl_entry, company: str) -> tuple:
+def reversal_sides(gl_entry, company: str | list[str] | tuple[str, ...]) -> tuple:
 	"""Debit and credit of a single ledger row, read the German way.
 
 	An ordinary entry counts on the side it was booked on. A reversal counts
@@ -190,7 +197,7 @@ def reversal_links(names: list[str]) -> dict[str, str]:
 	}
 
 
-def net_of_reversals(gl_entry, company: str) -> tuple:
+def net_of_reversals(gl_entry, company: str | list[str] | tuple[str, ...]) -> tuple:
 	"""The same reading, summed over an aggregate."""
 	debit, credit = reversal_sides(gl_entry, company)
 	return Sum(debit), Sum(credit)

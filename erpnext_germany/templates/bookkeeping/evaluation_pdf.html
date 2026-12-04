@@ -1,0 +1,111 @@
+{#
+	The BWA and the Summen- und Saldenliste behind it, as one document.
+
+	Every cell arrives formatted (see bookkeeping/evaluation_pdf.py); this
+	template only lays the two tables out, each starting on a page of its own
+	so that either part can be handed on without the other.
+#}
+<style>
+	body {
+		font-family: Helvetica, Arial, sans-serif;
+		font-size: 8pt;
+	}
+	h3,
+	h5,
+	h6 {
+		text-align: center;
+		margin: 0 0 2mm 0;
+	}
+	.evaluation {
+		page-break-after: always;
+	}
+	.evaluation:last-child {
+		page-break-after: auto;
+	}
+	.evaluation-note {
+		text-align: center;
+		color: #555;
+		margin-bottom: 3mm;
+	}
+	table.evaluation-table {
+		width: 100%;
+		border-collapse: collapse;
+	}
+	.evaluation-table th,
+	.evaluation-table td {
+		padding: 1px 4px;
+		vertical-align: middle;
+		border-bottom: 1px solid #ddd;
+	}
+	.evaluation-table thead {
+		display: table-header-group;
+	}
+	.evaluation-table th {
+		border-bottom: 1px solid #888;
+		text-align: left;
+	}
+	.evaluation-table .evaluation-figure {
+		text-align: right;
+		white-space: nowrap;
+	}
+	.evaluation-table .evaluation-result td {
+		font-weight: 600;
+		border-top: 1px solid #888;
+	}
+	.evaluation-table .evaluation-indent {
+		padding-left: 8mm;
+		color: #555;
+	}
+	.evaluation-footer {
+		margin-top: 3mm;
+		color: #777;
+		font-size: 7pt;
+	}
+</style>
+
+{% for section in sections %}
+<div class="evaluation">
+	<h3>{{ section.title }}</h3>
+	<h5>{{ company }}</h5>
+	<h6>
+		{{ period }}
+		{%- if cost_center %} &middot; {{ cost_center }}{% endif %}
+		{%- if bwa_schema and loop.first %} &middot; {{ bwa_schema }}{% endif %}
+	</h6>
+	{% if group_members %}
+	<div class="evaluation-note">
+		{{ _("Sum of the companies of the group, without elimination of intra-group balances") }}:
+		{{ group_members | join(", ") }}
+	</div>
+	{% endif %}
+
+	<table class="evaluation-table">
+		<thead>
+			<tr>
+				{% for column in section.table.columns %}
+				<th class="{{ 'evaluation-figure' if column.is_figure else '' }}">{{ column.label }}</th>
+				{% endfor %}
+			</tr>
+		</thead>
+		<tbody>
+			{% for row in section.table.rows %}
+			<tr class="{{ 'evaluation-result' if row.is_result else '' }}">
+				{% for cell in row.cells %}
+				<td
+					class="{{ 'evaluation-figure' if cell.is_figure else '' }} {{ 'evaluation-indent' if row.indent and loop.first else '' }}"
+				>
+					{{ cell.text }}
+				</td>
+				{% endfor %}
+			</tr>
+			{% else %}
+			<tr>
+				<td colspan="{{ section.table.columns | length }}">{{ _("No entries in this period.") }}</td>
+			</tr>
+			{% endfor %}
+		</tbody>
+	</table>
+
+	<div class="evaluation-footer">{{ printed_on }}</div>
+</div>
+{% endfor %}

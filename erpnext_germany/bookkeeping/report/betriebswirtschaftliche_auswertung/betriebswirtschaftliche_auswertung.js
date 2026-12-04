@@ -2,6 +2,9 @@
 // For license information, please see license.txt
 /* eslint-disable */
 
+const EVALUATION_BWA = "BWA";
+const EVALUATION_ACCOUNT_BALANCES = "Summen- und Saldenliste";
+
 frappe.query_reports["Betriebswirtschaftliche Auswertung"] = {
 	filters: [
 		{
@@ -10,6 +13,19 @@ frappe.query_reports["Betriebswirtschaftliche Auswertung"] = {
 			fieldtype: "Link",
 			options: "Company",
 			default: frappe.defaults.get_user_default("Company"),
+			reqd: 1,
+		},
+		{
+			// The proof behind the sheet, readable from the same page: the
+			// Summen- und Saldenliste for the same company and month.
+			fieldname: "evaluation",
+			label: __("Evaluation"),
+			fieldtype: "Select",
+			default: EVALUATION_BWA,
+			options: [
+				{ value: EVALUATION_BWA, label: __("BWA") },
+				{ value: EVALUATION_ACCOUNT_BALANCES, label: __("Summen- und Saldenliste") },
+			],
 			reqd: 1,
 		},
 		{
@@ -75,10 +91,18 @@ frappe.query_reports["Betriebswirtschaftliche Auswertung"] = {
 
 	onload(report) {
 		set_default_schema(report);
+		report.page.add_inner_button(__("BWA and Summen- und Saldenliste (PDF)"), () =>
+			download_both_as_pdf()
+		);
 	},
 
 	formatter(value, row, column, data, default_formatter) {
 		if (column.fieldname === "label" && data && data.account) {
+			return get_ledger_link(data, data.label);
+		}
+
+		// The Summen- und Saldenliste names its accounts in a column of its own.
+		if (column.fieldname === "account" && data && data.account) {
 			return get_ledger_link(data);
 		}
 
@@ -121,7 +145,22 @@ function get_previous_month() {
 	return date.getMonth() + 1; // getMonth() is 0-indexed
 }
 
-function get_ledger_link(data) {
+function download_both_as_pdf() {
+	/* The sheet and its proof as one file, for the filters on the page.
+
+	Built on the server from the same two reports, so what is filed is what
+	the page shows -- not a second rendering that could drift from it. */
+	const filters = frappe.query_report.get_filter_values(true);
+	if (!filters) {
+		// A mandatory filter is missing; the page has already said which.
+		return;
+	}
+
+	const query = new URLSearchParams({ filters: JSON.stringify(filters) });
+	window.open(`/api/method/erpnext_germany.bookkeeping.evaluation_pdf.download?${query}`);
+}
+
+function get_ledger_link(data, label) {
 	/* Link an account to its Kontoblatt for the evaluated period.
 
 	The period boundaries are supplied by the report itself, so the dates always
@@ -131,12 +170,14 @@ function get_ledger_link(data) {
 
 	return erpnext_germany.account_sheet.link(
 		{
-			company: filters.company,
+			// The account's own company: under a group the chosen company is
+			// the group, and the Kontoblatt is kept per company.
+			company: data.company || filters.company,
 			account: data.account,
 			from_date: data.period_from_date,
 			to_date: data.period_to_date,
 			cost_center: filters.cost_center,
 		},
-		data.label
+		label
 	);
 }

@@ -43,6 +43,14 @@ class LedgerScope(NamedTuple):
 	cost_centers: list[str] | None = None
 	accounts: list[str] | None = None
 	skip_period_closing: bool = False
+	# Set for a group: every company whose ledger is read. Appended rather than
+	# put next to ``company`` so that existing positional callers stay valid.
+	companies: tuple[str, ...] | None = None
+
+	@property
+	def in_scope(self) -> str | tuple[str, ...]:
+		"""The company, or the companies of a group, this scope reads."""
+		return self.companies or self.company
 
 	def apply(self, query, gl_entry):
 		"""Cut a GL Entry query down to this scope.
@@ -52,7 +60,12 @@ class LedgerScope(NamedTuple):
 		A general reversal is a different thing and stays in -- see
 		``reversal.reversal_sides`` for how it is read.
 		"""
-		query = query.where((gl_entry.company == self.company) & (gl_entry.is_cancelled == 0))
+		of_company = (
+			gl_entry.company.isin(list(self.companies))
+			if self.companies
+			else gl_entry.company == self.company
+		)
+		query = query.where(of_company & (gl_entry.is_cancelled == 0))
 
 		if self.from_date:
 			query = query.where(gl_entry.posting_date >= self.from_date)
@@ -80,7 +93,7 @@ def get_totals(scope: LedgerScope) -> dict[str, frappe._dict]:
 	of inflating both sides.
 	"""
 	gl_entry = frappe.qb.DocType("GL Entry")
-	debit, credit = net_of_reversals(gl_entry, scope.company)
+	debit, credit = net_of_reversals(gl_entry, scope.in_scope)
 
 	query = scope.apply(
 		frappe.qb.from_(gl_entry)
@@ -98,3 +111,17 @@ def get_cost_centers(cost_center: str | None) -> list[str] | None:
 		return None
 
 	return [cost_center, *get_descendants_of("Cost Center", cost_center)]
+
+
+def get_companies(company: str) -> tuple[str, ...] | None:
+	"""The companies a group evaluation reads, or None for a single company.
+
+	A group company carries no ledger of its own in most setups; what is asked
+	for when it is chosen is the sum of the companies below it. No elimination
+	of intra-group balances happens here: this is the plain sum, and it says so
+	wherever it is printed.
+	"""
+	if not company or not frappe.get_cached_value("Company", company, "is_group"):
+		return None
+
+	return (company, *get_descendants_of("Company", company))

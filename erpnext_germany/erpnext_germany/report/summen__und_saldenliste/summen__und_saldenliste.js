@@ -92,7 +92,9 @@ function get_ledger_link(data) {
 	const filters = frappe.query_report.get_filter_values();
 
 	return erpnext_germany.account_sheet.link({
-		company: filters.company,
+		// The account's own company: under a group the chosen company is the
+		// group, and the Kontoblatt is kept per company.
+		company: data.company || filters.company,
 		account: data.account,
 		from_date: data.period_from_date,
 		to_date: data.period_to_date,
