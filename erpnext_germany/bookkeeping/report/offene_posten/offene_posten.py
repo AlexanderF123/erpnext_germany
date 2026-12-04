@@ -136,18 +136,16 @@ def get_data(filters: frappe._dict, companies: tuple[str, ...], report_date) -> 
 
 def get_open_items(filters: frappe._dict, companies: tuple[str, ...], report_date) -> list[frappe._dict]:
 	"""One row per open voucher, as the Payment Ledger stands on the report date."""
-	conditions = ""
 	values = {
 		"companies": companies,
 		"party_type": filters.party_type,
 		"report_date": report_date,
+		"party": filters.party or "",
+		"tolerance": ROUNDING_TOLERANCE,
 	}
-	if filters.party:
-		conditions = "AND ple.party = %(party)s"
-		values["party"] = filters.party
 
 	rows = frappe.db.sql(
-		f"""
+		"""
 		SELECT
 			ple.company,
 			ple.party,
@@ -163,9 +161,9 @@ def get_open_items(filters: frappe._dict, companies: tuple[str, ...], report_dat
 			AND ple.party_type = %(party_type)s
 			AND ple.delinked = 0
 			AND ple.posting_date <= %(report_date)s
-			{conditions}
+			AND (%(party)s = '' OR ple.party = %(party)s)
 		GROUP BY ple.company, ple.party, ple.account, ple.against_voucher_type, ple.against_voucher_no
-		HAVING ABS(SUM(ple.amount)) >= {ROUNDING_TOLERANCE}
+		HAVING ABS(SUM(ple.amount)) >= %(tolerance)s
 		ORDER BY due_date, posting_date, voucher_no
 		""",
 		values,

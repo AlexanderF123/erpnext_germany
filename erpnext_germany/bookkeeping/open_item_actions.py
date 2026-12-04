@@ -59,7 +59,7 @@ def rule_error(error: ValueError):
 @frappe.whitelist()
 def create_payment(
 	party_type: str,
-	vouchers,
+	vouchers: str | list[str],
 	bank_account: str,
 	posting_date: str,
 	amount: float,
@@ -276,7 +276,7 @@ def tax_lines(invoice_doctype: str, invoice: str) -> list[TaxLine]:
 
 
 @frappe.whitelist()
-def create_dunnings(invoices) -> dict:
+def create_dunnings(invoices: str | list[str]) -> dict:
 	"""Prepare one draft Dunning per customer and company for the selected invoices.
 
 	Built with ERPNext's own mapper, so dunning type, level, fee and interest
