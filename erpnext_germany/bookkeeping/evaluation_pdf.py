@@ -66,7 +66,9 @@ def check_access(filters: frappe._dict):
 
 
 def render(filters: frappe._dict) -> str:
-	return frappe.render_template(TEMPLATE, get_context(filters))
+	# Loaded by its fixed path from the app, never from a string someone could
+	# have written: the template is code, and only the context is data.
+	return frappe.get_template(TEMPLATE).render(get_context(filters))
 
 
 def get_context(filters: frappe._dict) -> dict:
