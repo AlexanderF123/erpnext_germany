@@ -174,7 +174,10 @@ def get_data(companies: tuple[str, ...], period: Period, only_findings: int) -> 
 def result_rows(companies: tuple[str, ...], period: Period, accounts: dict) -> list[dict]:
 	rows = []
 	for company in companies:
-		totals = get_totals(LedgerScope(company=company, from_date=period.start, to_date=period.end))
+		totals = get_totals(
+			# companies set: read in company currency, like the opening postings.
+			LedgerScope(company=company, from_date=period.start, to_date=period.end, companies=(company,))
+		)
 		remaining = sum(
 			flt(row.debit) - flt(row.credit)
 			for name, row in totals.items()
@@ -205,7 +208,10 @@ def balance_sheet_rows(companies: tuple[str, ...], period: Period, accounts: dic
 	opening_postings = get_opening_postings(companies, period)
 	rows = []
 	for company in companies:
-		totals = get_totals(LedgerScope(company=company, to_date=period.end))
+		# companies set: closing in company currency, the currency the opening
+		# postings below are summed in. An account in a foreign currency would
+		# otherwise compare two different units.
+		totals = get_totals(LedgerScope(company=company, to_date=period.end, companies=(company,)))
 		names = set(totals) | set(opening_postings.get(company, {}))
 		for name in sorted(names):
 			account = accounts.get(name)
@@ -276,7 +282,7 @@ def party_rows(companies: tuple[str, ...], period: Period, accounts: dict) -> li
 			{
 				"label": account.label,
 				"account": name,
-				"party_type": _(party_type) if party_type else "",
+				"party_type": party_type or "",
 				"party": party,
 				"closing": balance.ledger,
 				"open_items": balance.open_items,
