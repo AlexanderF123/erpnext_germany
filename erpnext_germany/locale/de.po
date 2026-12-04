@@ -2466,3 +2466,108 @@ msgstr "Sie sind nicht berechtigt, den Bericht {0} zu lesen."
 
 msgid "The companies of {0} keep their books in different currencies ({1}). A group evaluation adds their figures up and cannot do that across currencies."
 msgstr "Die Unternehmen von {0} führen ihre Bücher in unterschiedlichen Währungen ({1}). Eine Gruppenauswertung summiert ihre Zahlen und kann das nicht über Währungen hinweg."
+
+msgid "Remaining advance payment (a refund if negative)"
+msgstr "Verbleibende Umsatzsteuer-Vorauszahlung (Überschuss, wenn negativ)"
+
+msgid "Choose the arrangement the return should be drawn up in."
+msgstr "Bitte das Schema wählen, nach dem die Voranmeldung erstellt werden soll."
+
+msgid "Choose the period of the return."
+msgstr "Bitte den Zeitraum der Voranmeldung wählen."
+
+msgid "The period ends before it starts."
+msgstr "Der Zeitraum endet, bevor er beginnt."
+
+msgid "Kennzahl"
+msgstr "Kennzahl"
+
+msgid "Bemessungsgrundlage"
+msgstr "Bemessungsgrundlage"
+
+msgid "Account {0} is covered by Kennzahl {1} and by Kennzahl {2}."
+msgstr "Das Konto {0} ist sowohl Kennzahl {1} als auch Kennzahl {2} zugeordnet."
+
+msgid "Account Declared Twice"
+msgstr "Konto doppelt erklärt"
+
+msgid "Not covered by the return"
+msgstr "Nicht in der Voranmeldung erfasst"
+
+msgid "Row {0} has no Kennzahl."
+msgstr "Zeile {0} hat keine Kennzahl."
+
+msgid "Kennzahl {0} is the result of the return and is worked out from the others."
+msgstr "Kennzahl {0} ist das Ergebnis der Voranmeldung und wird aus den übrigen Kennzahlen berechnet."
+
+msgid "Kennzahl {0} appears twice."
+msgstr "Kennzahl {0} kommt doppelt vor."
+
+msgid "Kennzahl {0} has an unknown type {1}."
+msgstr "Kennzahl {0} hat den unbekannten Typ {1}."
+
+msgid "Kennzahl {0} is a tax amount and cannot carry a rate."
+msgstr "Kennzahl {0} ist ein Steuerbetrag und kann keinen Steuersatz haben."
+
+msgid "Kennzahl {0} has a negative rate."
+msgstr "Kennzahl {0} hat einen negativen Steuersatz."
+
+msgid "Kennzahl {0} covers no accounts."
+msgstr "Kennzahl {0} sind keine Konten zugeordnet."
+
+msgid "Kennzahl {0}: {1}"
+msgstr "Kennzahl {0}: {1}"
+
+msgid "Excluded Accounts: {0}"
+msgstr "Ausgenommene Konten: {0}"
+
+msgid "UStVA Schema"
+msgstr "UStVA-Schema"
+
+msgid "How this arrangement is called, e.g. UStVA SKR04."
+msgstr "Wie dieses Schema heißt, z. B. UStVA SKR04."
+
+msgid "Which chart the account ranges belong to, e.g. SKR04. Ranges are read as numbers, so a form belongs to the chart it was written for."
+msgstr "Zu welchem Kontenrahmen die Kontenbereiche gehören, z. B. SKR04. Bereiche werden als Zahlen gelesen, ein Schema gehört also zu dem Kontenrahmen, für den es geschrieben wurde."
+
+msgid "Kennzahlen"
+msgstr "Kennzahlen"
+
+msgid "Not Part of the Return"
+msgstr "Nicht Teil der Voranmeldung"
+
+msgid "Excluded Accounts"
+msgstr "Ausgenommene Konten"
+
+msgid "Income and tax accounts that are deliberately not declared, e.g. interest income or the account the advance payments are booked to. One account number or range per line, e.g. 7100-7199. Every other income or tax account that moved and is covered by no Kennzahl is listed below the return."
+msgstr "Erlös- und Steuerkonten, die bewusst nicht erklärt werden, z. B. Zinserträge oder das Konto der Umsatzsteuer-Vorauszahlungen. Eine Kontonummer oder ein Bereich pro Zeile, z. B. 7100-7199. Jedes andere bebuchte Erlös- oder Steuerkonto ohne Kennzahl wird unter der Voranmeldung aufgeführt."
+
+msgid "UStVA Row"
+msgstr "UStVA-Zeile"
+
+msgid "The Kennzahl as printed on the form, e.g. 81."
+msgstr "Die Kennzahl, wie sie im Formular steht, z. B. 81."
+
+msgid "How the Kennzahl is printed, e.g. Steuerpflichtige Umsätze zum Steuersatz von 19 %."
+msgstr "Wie die Kennzahl gedruckt wird, z. B. Steuerpflichtige Umsätze zum Steuersatz von 19 %."
+
+msgid "Tax Base: a Bemessungsgrundlage, declared in whole euros; the form computes the tax at the rate. Tax Amount: declared to the cent as booked, e.g. the input tax."
+msgstr "Bemessungsgrundlage: in vollen Euro erklärt; die Steuer berechnet das Formular mit dem Steuersatz. Steuerbetrag: centgenau wie gebucht erklärt, z. B. die Vorsteuer."
+
+msgid "Tax Base"
+msgstr "Bemessungsgrundlage"
+
+msgid "Tax Amount"
+msgstr "Steuerbetrag"
+
+msgid "Which way is up. + reads credit minus debit (turnover, output tax), - reads debit minus credit (input tax, the base of an intra-community acquisition)."
+msgstr "Leserichtung. + liest Haben minus Soll (Umsatz, Umsatzsteuer), - liest Soll minus Haben (Vorsteuer, Bemessungsgrundlage eines innergemeinschaftlichen Erwerbs)."
+
+msgid "The rate the form computes the tax at. Empty for a turnover declared without tax, e.g. a tax-free delivery."
+msgstr "Der Steuersatz, mit dem das Formular die Steuer berechnet. Leer bei Umsätzen ohne Steuer, z. B. einer steuerfreien Lieferung."
+
+msgid "One account number or range per line, e.g. 440000-440099. Lines starting with # are notes."
+msgstr "Eine Kontonummer oder ein Bereich pro Zeile, z. B. 440000-440099. Zeilen mit # am Anfang sind Notizen."
+
+msgid "Umsatzsteuer-Voranmeldung"
+msgstr "Umsatzsteuer-Voranmeldung"

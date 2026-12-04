@@ -29,7 +29,13 @@ from frappe import _
 from frappe.utils import cint, flt
 
 from erpnext_germany.bookkeeping.bwa import ACCOUNTS, RATIO, covered_by, deviation, evaluate, row_amount
-from erpnext_germany.bookkeeping.ledger import LedgerScope, get_companies, get_cost_centers, get_totals
+from erpnext_germany.bookkeeping.ledger import (
+	LedgerScope,
+	get_companies,
+	get_cost_centers,
+	get_ledger_accounts,
+	get_totals,
+)
 from erpnext_germany.utils.periods import get_month_range, shift_years
 
 PROFIT_AND_LOSS_ROOT_TYPES = ("Income", "Expense")
@@ -157,7 +163,7 @@ def get_data(
 		for key, (from_date, to_date) in periods.items()
 	}
 
-	accounts = get_accounts(companies or (filters.company,))
+	accounts = get_ledger_accounts(companies or (filters.company,))
 	rows = schema.as_rows()
 	assignment = assign_accounts(rows, accounts)
 
@@ -172,32 +178,6 @@ def get_data(
 
 	data.extend(unassigned_rows(assignment, accounts, totals, month_start, month_end))
 	return data
-
-
-def get_accounts(companies: tuple[str, ...]) -> dict[str, frappe._dict]:
-	"""The ledger accounts of the company, or of every company of a group."""
-	rows = frappe.get_all(
-		"Account",
-		filters={"company": ("in", list(companies)), "is_group": 0},
-		fields=["name", "account_number", "account_name", "account_label", "root_type", "company"],
-	)
-	for_group = len(companies) > 1
-	abbreviations = (
-		dict(
-			frappe.get_all(
-				"Company", filters={"name": ("in", list(companies))}, fields=["name", "abbr"], as_list=True
-			)
-		)
-		if for_group
-		else {}
-	)
-	for row in rows:
-		row.label = row.account_label or row.account_name
-		if for_group:
-			# The same number occurs once per company; say whose account it is.
-			row.label = f"{row.label} ({abbreviations.get(row.company) or row.company})"
-
-	return {row.name: row for row in rows}
 
 
 def assign_accounts(rows, accounts: dict[str, frappe._dict]) -> dict[int, list[str]]:

@@ -108,6 +108,45 @@ def get_totals(scope: LedgerScope) -> dict[str, frappe._dict]:
 	return {row.account: row for row in query.run(as_dict=True)}
 
 
+def get_ledger_accounts(companies: tuple[str, ...]) -> dict[str, frappe._dict]:
+	"""The ledger accounts of the company, or of every company of a group.
+
+	Shared by the evaluations that assign accounts to lines by number, so that
+	the BWA and the UStVA label an account -- and name its company in a group --
+	the same way.
+	"""
+	rows = frappe.get_all(
+		"Account",
+		filters={"company": ("in", list(companies)), "is_group": 0},
+		fields=[
+			"name",
+			"account_number",
+			"account_name",
+			"account_label",
+			"root_type",
+			"account_type",
+			"company",
+		],
+	)
+	for_group = len(companies) > 1
+	abbreviations = (
+		dict(
+			frappe.get_all(
+				"Company", filters={"name": ("in", list(companies))}, fields=["name", "abbr"], as_list=True
+			)
+		)
+		if for_group
+		else {}
+	)
+	for row in rows:
+		row.label = row.account_label or row.account_name
+		if for_group:
+			# The same number occurs once per company; say whose account it is.
+			row.label = f"{row.label} ({abbreviations.get(row.company) or row.company})"
+
+	return {row.name: row for row in rows}
+
+
 def get_cost_centers(cost_center: str | None) -> list[str] | None:
 	"""The cost center including all of its descendants, or None for no filter."""
 	if not cost_center:
