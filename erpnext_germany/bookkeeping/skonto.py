@@ -33,13 +33,16 @@ NET = "net"
 class TaxLine(NamedTuple):
 	"""One line of an invoice's tax table, in company currency.
 
-	``rate`` is the percentage the line charges on the net total; zero for a
-	line that is not a tax on the net (a fixed charge, for example), whose
-	amount is then simply reduced in proportion on its own account.
+	``base`` is the part of the net total the line charged its tax on; zero
+	for a line that is not a tax on the net (a fixed charge, a withholding
+	deducted from the total), whose amount is then simply reduced in
+	proportion on its own account. The base rather than the rate, because
+	with item-wise tax templates the line itself carries no rate -- each item
+	brings its own.
 	"""
 
 	account: str
-	rate: float
+	base: float
 	amount: float
 
 
@@ -78,10 +81,9 @@ def split_skonto(
 		if line.amount:
 			shares.append(SkontoShare(TAX, line.account, cents(skonto * line.amount / grand_total)))
 
-		if line.rate:
-			base = line.amount * 100 / line.rate
-			taxed_base += base
-			shares.append(SkontoShare(NET, line.account, cents(skonto * base / grand_total)))
+		if line.base:
+			taxed_base += line.base
+			shares.append(SkontoShare(NET, line.account, cents(skonto * line.base / grand_total)))
 
 	untaxed_base = net_total - taxed_base
 	if untaxed_base < -CENT:

@@ -181,9 +181,21 @@ def check_invoices(
 
 
 def check_bank_account(account: str, company: str):
-	bank = frappe.db.get_value("Account", account, ["company", "account_type", "is_group"], as_dict=True)
+	bank = frappe.db.get_value(
+		"Account", account, ["company", "account_type", "is_group", "account_currency"], as_dict=True
+	)
 	if not bank or bank.company != company or bank.is_group or bank.account_type not in ("Bank", "Cash"):
 		frappe.throw(_("{0} is not a bank or cash account of {1}.").format(account, company))
+
+	# The entry is written at exchange rate 1; a foreign currency account would
+	# receive the company currency amount as if it were its own.
+	company_currency = frappe.get_cached_value("Company", company, "default_currency")
+	if bank.account_currency != company_currency:
+		frappe.throw(
+			_("{0} is kept in {1}; only accounts in {2} can be used here.").format(
+				account, bank.account_currency, company_currency
+			)
+		)
 
 
 def skonto_deductions(
@@ -210,6 +222,9 @@ def skonto_deductions(
 			rule_error(error)
 
 		for share in shares:
+			if not share.amount:
+				# Nothing to book, so no Skonto account is needed for it.
+				continue
 			if share.kind == TAX:
 				account, cost_center = share.tax_account, default_cost_center
 			elif share.kind == NET:
@@ -251,7 +266,13 @@ def skonto_accounts(company: str, party_type: str) -> dict[str, frappe._dict]:
 def tax_lines(invoice_doctype: str, invoice: str) -> list[TaxLine]:
 	"""The tax table of an invoice, as far as it reached the ledger."""
 	is_purchase = invoice_doctype == "Purchase Invoice"
-	fields = ["account_head", "rate", "charge_type", "base_tax_amount_after_discount_amount"]
+	fields = [
+		"account_head",
+		"rate",
+		"charge_type",
+		"item_wise_tax_detail",
+		"base_tax_amount_after_discount_amount",
+	]
 	if is_purchase:
 		fields += ["add_deduct_tax", "category"]
 
@@ -268,19 +289,43 @@ def tax_lines(invoice_doctype: str, invoice: str) -> list[TaxLine]:
 
 		amount = flt(row.base_tax_amount_after_discount_amount)
 		if is_purchase and row.add_deduct_tax == "Deduct":
-			amount = -amount
+			# Taken off the total (reverse charge, withholding): its own amount
+			# is reduced, but it taxes no part of the net a second time.
+			lines.append(TaxLine(row.account_head, 0.0, -amount))
+			continue
 
-		rate = flt(row.rate) if row.charge_type == "On Net Total" else 0.0
-		lines.append(TaxLine(row.account_head, rate, amount))
+		base = taxed_base(row, amount) if row.charge_type == "On Net Total" else 0.0
+		lines.append(TaxLine(row.account_head, base, amount))
 	return lines
+
+
+def taxed_base(row: frappe._dict, amount: float) -> float:
+	"""The part of the net total a tax line charged ``amount`` on.
+
+	Read from the rates of the items: with item-wise tax templates the line
+	itself has rate 0 and each item brings its own. Scaled to ``amount``, so
+	that a discount on the total, which the item details do not show, reduces
+	the base like the tax.
+	"""
+	item_base = item_tax = 0.0
+	for detail in json.loads(row.item_wise_tax_detail or "{}").values():
+		rate, tax = (detail[0], detail[1]) if isinstance(detail, list) else (detail, 0.0)
+		if flt(rate) and flt(tax):
+			item_base += flt(tax) * 100 / flt(rate)
+			item_tax += flt(tax)
+
+	if item_tax:
+		return item_base * amount / item_tax
+	return amount * 100 / flt(row.rate) if flt(row.rate) else 0.0
 
 
 @frappe.whitelist()
 def create_dunnings(invoices: str | list[str]) -> dict:
-	"""Prepare one draft Dunning per customer and company for the selected invoices.
+	"""Prepare one draft Dunning per customer, company and currency.
 
 	Built with ERPNext's own mapper, so dunning type, level, fee and interest
-	follow the standard. Invoices that are not overdue are left out and named.
+	follow the standard. Invoices that are not overdue, or that the mapper
+	finds nothing to dun on, are left out and named.
 	"""
 	frappe.has_permission("Dunning", "create", throw=True)
 	names = parse_list(invoices)
@@ -290,7 +335,7 @@ def create_dunnings(invoices: str | list[str]) -> dict:
 	rows = frappe.get_all(
 		"Sales Invoice",
 		filters={"name": ("in", names), "docstatus": 1},
-		fields=["name", "customer", "company", "due_date", "outstanding_amount"],
+		fields=["name", "customer", "company", "currency", "due_date", "outstanding_amount"],
 		order_by="posting_date asc, name asc",
 	)
 	today = getdate(nowdate())
@@ -300,7 +345,11 @@ def create_dunnings(invoices: str | list[str]) -> dict:
 		if flt(row.outstanding_amount) <= 0 or not row.due_date or getdate(row.due_date) >= today:
 			skipped.append(row.name)
 			continue
-		groups.setdefault((row.customer, row.company), []).append(row.name)
+		if not can_be_dunned(row.name):
+			skipped.append(row.name)
+			continue
+		# One Dunning has one currency; its amounts are added up in it.
+		groups.setdefault((row.customer, row.company, row.currency), []).append(row.name)
 
 	created = []
 	for invoice_names in groups.values():
@@ -311,3 +360,15 @@ def create_dunnings(invoices: str | list[str]) -> dict:
 		created.append(dunning.name)
 
 	return {"dunnings": created, "skipped": skipped}
+
+
+def can_be_dunned(invoice: str) -> bool:
+	"""Whether ERPNext's mapper finds an overdue payment term on the invoice.
+
+	Tried on a document of its own, so that an invoice it refuses neither
+	stops the others nor leaves half a mapping in a shared Dunning.
+	"""
+	try:
+		return bool(map_dunning(invoice).get("overdue_payments"))
+	except frappe.ValidationError:
+		return False

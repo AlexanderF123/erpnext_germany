@@ -2796,3 +2796,7 @@ msgstr "Zeile {0}: {1} hat für {2} und dieses Steuerkonto bereits ein Skontokon
 
 msgid "Row {0}: account {1} does not belong to {2}."
 msgstr "Zeile {0}: Konto {1} gehört nicht zu {2}."
+
+#: erpnext_germany/bookkeeping/open_item_actions.py
+msgid "{0} is kept in {1}; only accounts in {2} can be used here."
+msgstr "{0} wird in {1} geführt; hier können nur Konten in {2} verwendet werden."

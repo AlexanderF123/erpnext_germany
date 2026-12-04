@@ -95,6 +95,9 @@ function create_payment(report) {
 		return;
 	}
 
+	// The payment is written at exchange rate 1, so only an account in the
+	// company's own currency can take it.
+	const company_currency = erpnext.get_currency(companies[0]);
 	const open_total = items.reduce((total, item) => total + (item.outstanding || 0), 0);
 	const dialog = new frappe.ui.Dialog({
 		title: __("Create Payment"),
@@ -110,6 +113,7 @@ function create_payment(report) {
 						company: companies[0],
 						account_type: ["in", ["Bank", "Cash"]],
 						is_group: 0,
+						account_currency: company_currency,
 					},
 				}),
 			},
