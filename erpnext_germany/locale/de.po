@@ -2658,3 +2658,141 @@ msgstr "Debitoren und Kreditoren"
 
 msgid "Profit and loss accounts at year end"
 msgstr "GuV-Konten zum Jahresende"
+
+msgid "Offene Posten"
+msgstr "Offene Posten"
+
+msgid "A payment needs a positive amount."
+msgstr "Eine Zahlung braucht einen positiven Betrag."
+
+msgid "Only items with a positive outstanding amount can be settled."
+msgstr "Nur Posten mit positivem offenem Betrag können ausgeglichen werden."
+
+msgid "With Skonto the payment has to be less than what is open."
+msgstr "Mit Skonto muss die Zahlung kleiner als der offene Betrag sein."
+
+msgid "An invoice without a positive total has nothing to grant a Skonto on."
+msgstr "Eine Rechnung ohne positiven Gesamtbetrag hat nichts, worauf Skonto gewährt werden könnte."
+
+msgid "The tax lines add up to more than the net total; the Skonto cannot be split."
+msgstr "Die Steuerzeilen ergeben mehr als den Nettobetrag; das Skonto lässt sich nicht aufteilen."
+
+msgid "Choose Customer or Supplier."
+msgstr "Kunde oder Lieferant wählen."
+
+msgid "Select the invoices to settle."
+msgstr "Die auszugleichenden Rechnungen auswählen."
+
+msgid "Only submitted invoices can be settled here: {0}. Use Payment Reconciliation for payments, credit notes and journal entries."
+msgstr "Hier können nur gebuchte Rechnungen ausgeglichen werden: {0}. Für Zahlungen, Gutschriften und Buchungssätze den Zahlungsabgleich verwenden."
+
+msgid "company"
+msgstr "Unternehmen"
+
+msgid "account"
+msgstr "Konto"
+
+msgid "All selected invoices need the same {0}."
+msgstr "Alle ausgewählten Rechnungen brauchen dasselbe {0}."
+
+msgid "{0} is in {1}; only invoices in {2} can be settled here."
+msgstr "{0} ist in {1}; hier können nur Rechnungen in {2} ausgeglichen werden."
+
+msgid "{0} is a return; use Payment Reconciliation to set it off."
+msgstr "{0} ist eine Gutschrift; zum Verrechnen den Zahlungsabgleich verwenden."
+
+msgid "{0} is not a bank or cash account of {1}."
+msgstr "{0} ist kein Bank- oder Kassenkonto von {1}."
+
+msgid "No Skonto account set for {0}, {1} and tax account {2}. Add it in Open Item Settings."
+msgstr "Kein Skontokonto für {0}, {1} und Steuerkonto {2} hinterlegt. Bitte in den Einstellungen Offene Posten ergänzen."
+
+msgid "(none)"
+msgstr "(keins)"
+
+msgid "Skonto"
+msgstr "Skonto"
+
+msgid "Select the invoices to dun."
+msgstr "Die zu mahnenden Rechnungen auswählen."
+
+msgid "Days Overdue"
+msgstr "Tage überfällig"
+
+msgid "Invoiced"
+msgstr "Berechnet"
+
+msgid "Overdue"
+msgstr "Überfällig"
+
+msgid "Dunning Level"
+msgstr "Mahnstufe"
+
+msgid "Last Dunning"
+msgstr "Letzte Mahnung"
+
+msgid "As On Date"
+msgstr "Stichtag"
+
+msgid "Only Overdue Items"
+msgstr "Nur überfällige Posten"
+
+msgid "Create Payment"
+msgstr "Zahlung erfassen"
+
+msgid "Create Dunning"
+msgstr "Mahnung erstellen"
+
+msgid "Bank or Cash Account"
+msgstr "Bank- oder Kassenkonto"
+
+msgid "Selected open total: {0}"
+msgstr "Ausgewählt offen: {0}"
+
+msgid "Settle in full with Skonto"
+msgstr "Vollständig mit Skonto ausgleichen"
+
+msgid "The difference between the open total and the amount is booked as Skonto on the accounts set in Open Item Settings."
+msgstr "Die Differenz zwischen offenem Betrag und Zahlbetrag wird als Skonto auf die Konten aus den Einstellungen Offene Posten gebucht."
+
+msgid "Create Draft"
+msgstr "Entwurf anlegen"
+
+msgid "Dunnings are written to customers only."
+msgstr "Mahnungen gehen nur an Kunden."
+
+msgid "Draft dunnings created: {0}"
+msgstr "Mahnungsentwürfe angelegt: {0}"
+
+msgid "No dunning created."
+msgstr "Keine Mahnung angelegt."
+
+msgid "Not overdue, left out: {0}"
+msgstr "Nicht überfällig, ausgelassen: {0}"
+
+msgid "Skonto Account"
+msgstr "Skontokonto"
+
+msgid "Customer: Skonto granted on sales. Supplier: Skonto received on purchases."
+msgstr "Kunde: gewährtes Skonto auf Verkäufe. Lieferant: erhaltenes Skonto auf Einkäufe."
+
+msgid "The tax account of the invoice whose base this Skonto reduces. Empty for the part of an invoice without tax."
+msgstr "Das Steuerkonto der Rechnung, deren Bemessungsgrundlage dieses Skonto mindert. Leer für den steuerfreien Teil einer Rechnung."
+
+msgid "Empty: the company's default cost center."
+msgstr "Leer: Standardkostenstelle des Unternehmens."
+
+msgid "Open Item Settings"
+msgstr "Einstellungen Offene Posten"
+
+msgid "One row per company, party type and tax account. An invoice with several tax rates books the Skonto on each rate's base to the row of that rate's tax account."
+msgstr "Eine Zeile je Unternehmen, Parteityp und Steuerkonto. Bei einer Rechnung mit mehreren Steuersätzen wird das Skonto auf die Bemessungsgrundlage jedes Satzes über die Zeile seines Steuerkontos gebucht."
+
+msgid "Skonto Accounts"
+msgstr "Skontokonten"
+
+msgid "Row {0}: {1} already has a Skonto account for {2} and this tax account."
+msgstr "Zeile {0}: {1} hat für {2} und dieses Steuerkonto bereits ein Skontokonto."
+
+msgid "Row {0}: account {1} does not belong to {2}."
+msgstr "Zeile {0}: Konto {1} gehört nicht zu {2}."

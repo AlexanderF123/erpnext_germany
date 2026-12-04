@@ -1,0 +1,60 @@
+{
+ "actions": [],
+ "creation": "2026-12-04 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "skonto_section",
+  "skonto_accounts"
+ ],
+ "fields": [
+  {
+   "description": "One row per company, party type and tax account. An invoice with several tax rates books the Skonto on each rate's base to the row of that rate's tax account.",
+   "fieldname": "skonto_section",
+   "fieldtype": "Section Break",
+   "label": "Skonto"
+  },
+  {
+   "fieldname": "skonto_accounts",
+   "fieldtype": "Table",
+   "label": "Skonto Accounts",
+   "options": "Skonto Account"
+  }
+ ],
+ "index_web_pages_for_search": 1,
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-04 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Bookkeeping",
+ "name": "Open Item Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "Accounts Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Accounts User"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}
