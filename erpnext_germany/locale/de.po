@@ -2439,3 +2439,30 @@ msgstr "OPOS"
 
 msgid "A personal account needs a party."
 msgstr "Ein Personenkonto braucht einen Geschäftspartner."
+
+msgid "Evaluation"
+msgstr "Auswertung"
+
+msgid "BWA"
+msgstr "BWA"
+
+msgid "BWA and Summen- und Saldenliste (PDF)"
+msgstr "BWA und Summen- und Saldenliste (PDF)"
+
+msgid "Sum of the companies of the group, without elimination of intra-group balances"
+msgstr "Summe der Gesellschaften der Gruppe, ohne Eliminierung konzerninterner Salden"
+
+msgid "No entries in this period."
+msgstr "Keine Buchungen in diesem Zeitraum."
+
+msgid "Printed on {0}"
+msgstr "Gedruckt am {0}"
+
+msgid "Choose the company the evaluation should be drawn up for."
+msgstr "Bitte das Unternehmen wählen, für das die Auswertung erstellt werden soll."
+
+msgid "You are not permitted to read the report {0}."
+msgstr "Sie sind nicht berechtigt, den Bericht {0} zu lesen."
+
+msgid "The companies of {0} keep their books in different currencies ({1}). A group evaluation adds their figures up and cannot do that across currencies."
+msgstr "Die Unternehmen von {0} führen ihre Bücher in unterschiedlichen Währungen ({1}). Eine Gruppenauswertung summiert ihre Zahlen und kann das nicht über Währungen hinweg."
