@@ -1,13 +1,20 @@
 # Copyright (c) 2026, ALYF GmbH and Contributors
 # See license.txt
 
+from unittest.mock import patch
+
 import frappe
 from frappe.desk.query_report import run
 from frappe.tests.utils import FrappeTestCase
 
+from erpnext_germany.erpnext_germany.report.summen__und_saldenliste import (
+	summen__und_saldenliste as report_module,
+)
+
 test_dependencies = ["Company"]
 
 COMPANY = "_Test Company"
+OTHER_COMPANY = "_Test Company 2"
 THIS_YEAR = "2026-06-15"
 LAST_YEAR = "2025-06-15"
 
@@ -146,6 +153,26 @@ class TestSummenUndSaldenliste(FrappeTestCase):
 		self.assertEqual(frappe.utils.flt(rows[self.asset]["debit_in_evaluation_period"]), 0)
 		self.assertEqual(rows[self.asset]["debit_until_evaluation_period"], 119)
 		self.assertEqual(rows[self.asset]["debit_closing_balance"], 119)
+
+	# --- a group of companies ---------------------------------------------
+
+	def test_a_group_list_names_the_company_of_every_account(self):
+		"""In a group the same account number occurs once per company."""
+		post(119, self.asset, self.expense, THIS_YEAR)
+
+		with patch.object(report_module, "get_companies", return_value=(COMPANY, OTHER_COMPANY)):
+			rows, columns = self.report()
+
+		self.assertIn("company", columns)
+		self.assertEqual(rows[self.asset]["company"], COMPANY)
+		self.assertEqual(rows[self.asset]["debit_in_evaluation_period"], 119)
+
+	def test_a_single_company_list_has_no_company_column(self):
+		post(119, self.asset, self.expense, THIS_YEAR)
+
+		_rows, columns = self.report()
+
+		self.assertNotIn("company", columns)
 
 	# --- direction --------------------------------------------------------
 

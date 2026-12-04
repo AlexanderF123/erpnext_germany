@@ -14,6 +14,11 @@ for itself: any income or expense account that no line covers is listed at the
 bottom. Without that, a range written one digit short would quietly leave
 money out of the result, and a BWA that silently omits is worse than one that
 is obviously incomplete.
+
+Chosen for a group company, the sheet is the sum of the companies below it,
+and the accounts under a line name the company they belong to. The Summen- und
+Saldenliste -- the account-by-account proof behind the sheet -- can be read
+from the same page, and both can be filed as one PDF (see ``evaluation_pdf``).
 """
 
 from datetime import date
@@ -21,20 +26,35 @@ from datetime import date
 import frappe
 from babel.dates import format_date
 from frappe import _
-from frappe.utils import cint, flt
+from frappe.utils import cint
 
-from erpnext_germany.bookkeeping.bwa import ACCOUNTS, RATIO, covered_by, deviation, evaluate, row_amount
-from erpnext_germany.bookkeeping.ledger import LedgerScope, get_cost_centers, get_totals
+from erpnext_germany.bookkeeping.account_ranges import row_amount
+from erpnext_germany.bookkeeping.bwa import ACCOUNTS, RATIO, deviation, evaluate
+from erpnext_germany.bookkeeping.ledger import (
+	ROUNDING_TOLERANCE,
+	LedgerScope,
+	assign_accounts,
+	get_companies,
+	get_cost_centers,
+	get_ledger_accounts,
+	get_totals,
+	movement,
+)
 from erpnext_germany.utils.periods import get_month_range, shift_years
 
 PROFIT_AND_LOSS_ROOT_TYPES = ("Income", "Expense")
 
-# Amounts below this count as no movement at all.
-ROUNDING_TOLERANCE = 0.005
+# What the page shows. The second is the Summen- und Saldenliste for the same
+# company and month, so the proof can be read without leaving the sheet.
+EVALUATION_BWA = "BWA"
+EVALUATION_ACCOUNT_BALANCES = "Summen- und Saldenliste"
 
 
 def execute(filters=None):
 	filters = frappe._dict(filters or {})
+	if filters.evaluation == EVALUATION_ACCOUNT_BALANCES:
+		return get_account_balances(filters)
+
 	schema = get_schema(filters.bwa_schema)
 	fiscal_year_start = frappe.get_cached_value("Fiscal Year", filters.fiscal_year, "year_start_date")
 	if not fiscal_year_start:
@@ -45,6 +65,24 @@ def execute(filters=None):
 
 	data = get_data(filters, schema, fiscal_year_start, month_start, month_end)
 	return get_columns(month_name), data
+
+
+def get_account_balances(filters: frappe._dict) -> tuple[list[dict], list[dict]]:
+	"""The Summen- und Saldenliste for the company and month of this page.
+
+	Handed to the report that owns it rather than rebuilt here, so the list
+	read from this page and the list read from its own page are one list.
+	"""
+	# Imported here: the two reports are siblings, and neither should have to
+	# load the other just to be imported.
+	from erpnext_germany.erpnext_germany.report.summen__und_saldenliste import (
+		summen__und_saldenliste as account_balances,
+	)
+
+	own_filters = frappe._dict(filters)
+	own_filters.setdefault("hide_empty_rows", 1)
+	own_filters.setdefault("with_previous_year", 0)
+	return account_balances.execute(own_filters)
 
 
 def get_schema(name: str | None):
@@ -110,6 +148,7 @@ def get_data(
 	month_end: date,
 ) -> list[dict]:
 	cost_centers = get_cost_centers(filters.cost_center)
+	companies = get_companies(filters.company)
 	periods = get_periods(fiscal_year_start, month_start, month_end)
 	totals = {
 		key: get_totals(
@@ -119,14 +158,16 @@ def get_data(
 				to_date=to_date,
 				cost_centers=cost_centers,
 				skip_period_closing=True,
+				companies=companies,
 			)
 		)
 		for key, (from_date, to_date) in periods.items()
 	}
 
-	accounts = get_accounts(filters.company)
+	accounts = get_ledger_accounts(companies or (filters.company,))
 	rows = schema.as_rows()
-	assignment = assign_accounts(rows, accounts)
+	ranges = {row.number: row.ranges for row in rows if row.row_type == ACCOUNTS}
+	assignment = assign_accounts(ranges, accounts)
 
 	values = {key: evaluate(rows, row_amounts(rows, assignment, period)) for key, period in totals.items()}
 
@@ -141,43 +182,13 @@ def get_data(
 	return data
 
 
-def get_accounts(company: str) -> dict[str, frappe._dict]:
-	rows = frappe.get_all(
-		"Account",
-		filters={"company": company, "is_group": 0},
-		fields=["name", "account_number", "account_name", "account_label", "root_type"],
-	)
-	for row in rows:
-		row.label = row.account_label or row.account_name
-
-	return {row.name: row for row in rows}
-
-
-def assign_accounts(rows, accounts: dict[str, frappe._dict]) -> dict[int, list[str]]:
-	"""Which accounts each line of the form covers.
-
-	Worked out once for the whole report: the same assignment has to hold for
-	every column, or the comparison with last year would compare two
-	different arrangements.
-	"""
-	return {
-		row.number: sorted(
-			name for name, account in accounts.items() if covered_by(account.account_number, row.ranges)
-		)
-		for row in rows
-		if row.row_type == ACCOUNTS
-	}
-
-
 def row_amounts(rows, assignment: dict[int, list[str]], totals: dict) -> dict[int, float]:
 	amounts = {}
 	for row in rows:
 		if row.row_type != ACCOUNTS:
 			continue
 
-		debit = sum(flt(totals.get(name, {}).get("debit")) for name in assignment[row.number])
-		credit = sum(flt(totals.get(name, {}).get("credit")) for name in assignment[row.number])
-		amounts[row.number] = row_amount(row.sign, debit, credit)
+		amounts[row.number] = row_amount(row.sign, *movement(totals, assignment[row.number]))
 
 	return amounts
 
@@ -212,12 +223,7 @@ def account_rows(
 	"""
 	rows = []
 	for name in names:
-		figures = {
-			key: row_amount(
-				row.sign, flt(period.get(name, {}).get("debit")), flt(period.get(name, {}).get("credit"))
-			)
-			for key, period in totals.items()
-		}
+		figures = {key: row_amount(row.sign, *movement(period, [name])) for key, period in totals.items()}
 		detail = detail_row(accounts[name], name, figures, month_start, month_end)
 		if detail:
 			rows.append(detail)
@@ -235,6 +241,9 @@ def detail_row(
 	return {
 		"label": f"{account.account_number or ''} {account.label}".strip(),
 		"account": name,
+		# The account's own company, so the way to the Kontoblatt leads into
+		# the right books when the sheet was drawn up for a group.
+		"company": account.company,
 		"indent": 1,
 		"is_result": 0,
 		"is_ratio": 0,
@@ -269,10 +278,7 @@ def unassigned_rows(
 		if name in covered or account.root_type not in PROFIT_AND_LOSS_ROOT_TYPES:
 			continue
 
-		figures = {
-			key: flt(period.get(name, {}).get("credit")) - flt(period.get(name, {}).get("debit"))
-			for key, period in totals.items()
-		}
+		figures = {key: row_amount(1, *movement(period, [name])) for key, period in totals.items()}
 		detail = detail_row(account, name, figures, month_start, month_end)
 		if detail:
 			loose.append(detail)

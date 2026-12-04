@@ -3,19 +3,21 @@
 
 import pytest
 
+from erpnext_germany.bookkeeping.account_ranges import (
+	AccountRange,
+	as_number,
+	covered_by,
+	parse_ranges,
+	row_amount,
+)
 from erpnext_germany.bookkeeping.bwa import (
 	ACCOUNTS,
 	RATIO,
 	SUBTOTAL,
-	AccountRange,
 	Row,
-	as_number,
-	covered_by,
 	deviation,
 	evaluate,
-	parse_ranges,
 	ratio,
-	row_amount,
 )
 
 

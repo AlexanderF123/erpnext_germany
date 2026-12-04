@@ -63,6 +63,9 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends mariadb-client
+          # Newer clients insist on TLS, which the service container does
+          # not offer. Said once for every client call, bench's own included.
+          printf '[client]\nskip-ssl\n' > ~/.my.cnf
 
       - name: Let the database speak utf8mb4
         run: |
@@ -117,6 +120,12 @@ jobs:
           bench --site test.localhost install-app erpnext payments hrms erpnext_germany
           bench --site test.localhost set-config allow_tests true
           bench --site test.localhost set-config developer_mode 1
+          # ERPNext's own test modules import what its development
+          # requirements name (freezegun, for one). Frappe skips a test module
+          # it cannot import without a word, and with it the test records
+          # that module would have laid down -- so the first test asking for
+          # a Fiscal Year dies on a record nobody created.
+          bench setup requirements --dev
           # bench run-tests collects every test_*.py, including the ones that
           # are plain pytest and never see a site. They import pytest, so the
           # bench environment needs it too.

@@ -2,6 +2,9 @@
 // For license information, please see license.txt
 /* eslint-disable */
 
+const EVALUATION_BWA = "BWA";
+const EVALUATION_ACCOUNT_BALANCES = "Summen- und Saldenliste";
+
 frappe.query_reports["Betriebswirtschaftliche Auswertung"] = {
 	filters: [
 		{
@@ -10,6 +13,19 @@ frappe.query_reports["Betriebswirtschaftliche Auswertung"] = {
 			fieldtype: "Link",
 			options: "Company",
 			default: frappe.defaults.get_user_default("Company"),
+			reqd: 1,
+		},
+		{
+			// The proof behind the sheet, readable from the same page: the
+			// Summen- und Saldenliste for the same company and month.
+			fieldname: "evaluation",
+			label: __("Evaluation"),
+			fieldtype: "Select",
+			default: EVALUATION_BWA,
+			options: [
+				{ value: EVALUATION_BWA, label: __("BWA") },
+				{ value: EVALUATION_ACCOUNT_BALANCES, label: __("Summen- und Saldenliste") },
+			],
 			reqd: 1,
 		},
 		{
@@ -74,12 +90,20 @@ frappe.query_reports["Betriebswirtschaftliche Auswertung"] = {
 	initial_depth: 0,
 
 	onload(report) {
-		set_default_schema(report);
+		erpnext_germany.evaluation.set_default_schema(report, "bwa_schema", "BWA Schema");
+		report.page.add_inner_button(__("BWA and Summen- und Saldenliste (PDF)"), () =>
+			download_both_as_pdf()
+		);
 	},
 
 	formatter(value, row, column, data, default_formatter) {
 		if (column.fieldname === "label" && data && data.account) {
-			return get_ledger_link(data);
+			return erpnext_germany.account_sheet.row_link(data, data.label);
+		}
+
+		// The Summen- und Saldenliste names its accounts in a column of its own.
+		if (column.fieldname === "account" && data && data.account) {
+			return erpnext_germany.account_sheet.row_link(data);
 		}
 
 		// A ratio line holds a percentage in the same columns the other lines
@@ -98,22 +122,6 @@ frappe.query_reports["Betriebswirtschaftliche Auswertung"] = {
 	},
 };
 
-function set_default_schema(report) {
-	/* Open on the arrangement marked as the default, so the report is usable
-	without a decision the first time it is opened. */
-	if (frappe.query_report.get_filter_value("bwa_schema")) {
-		return;
-	}
-
-	frappe.db
-		.get_value("BWA Schema", { is_default: 1, disabled: 0 }, "name")
-		.then(({ message }) => {
-			if (message && message.name) {
-				report.set_filter_value("bwa_schema", message.name);
-			}
-		});
-}
-
 function get_previous_month() {
 	/* Return the 1-indexed number of the previous month */
 	const date = new Date();
@@ -121,22 +129,17 @@ function get_previous_month() {
 	return date.getMonth() + 1; // getMonth() is 0-indexed
 }
 
-function get_ledger_link(data) {
-	/* Link an account to its Kontoblatt for the evaluated period.
+function download_both_as_pdf() {
+	/* The sheet and its proof as one file, for the filters on the page.
 
-	The period boundaries are supplied by the report itself, so the dates always
-	match the figures in the row, and the link itself is built in one place for
-	every evaluation in this app. */
-	const filters = frappe.query_report.get_filter_values();
+	Built on the server from the same two reports, so what is filed is what
+	the page shows -- not a second rendering that could drift from it. */
+	const filters = frappe.query_report.get_filter_values(true);
+	if (!filters) {
+		// A mandatory filter is missing; the page has already said which.
+		return;
+	}
 
-	return erpnext_germany.account_sheet.link(
-		{
-			company: filters.company,
-			account: data.account,
-			from_date: data.period_from_date,
-			to_date: data.period_to_date,
-			cost_center: filters.cost_center,
-		},
-		data.label
-	);
+	const query = new URLSearchParams({ filters: JSON.stringify(filters) });
+	window.open(`/api/method/erpnext_germany.bookkeeping.evaluation_pdf.download?${query}`);
 }

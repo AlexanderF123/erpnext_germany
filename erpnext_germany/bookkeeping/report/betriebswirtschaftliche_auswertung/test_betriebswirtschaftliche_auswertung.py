@@ -1,11 +1,14 @@
 # Copyright (c) 2026, ALYF GmbH and Contributors
 # See license.txt
 
+from unittest.mock import patch
+
 import frappe
 from frappe.tests.utils import FrappeTestCase
 from frappe.utils import getdate
 
 from erpnext_germany.bookkeeping.doctype.posting_batch.test_posting_batch import (
+	OTHER_COMPANY,
 	TEST_COMPANY,
 	fiscal_year_for,
 	posting_accounts,
@@ -324,6 +327,61 @@ class TestBetriebswirtschaftlicheAuswertung(FrappeTestCase):
 		)
 
 		self.assertEqual(columns[1]["label"], getdate(year_start).strftime("%B"))
+
+	# --- a group of companies ---------------------------------------------
+
+	def as_group(self):
+		"""Read the test company and a second one as if they were one group.
+
+		Patched rather than built: a real group needs a company tree of its
+		own, and what is under test here is the reading, not the tree.
+		"""
+		return patch.object(report, "get_companies", return_value=(TEST_COMPANY, OTHER_COMPANY))
+
+	def test_a_group_is_the_sum_of_its_companies(self):
+		self.book(self.revenue, 1000.0, "Credit")
+		own = self.run_report()["Umsatzerloese"]["current"]
+		other = self.run_report(company=OTHER_COMPANY)["Umsatzerloese"]["current"]
+
+		with self.as_group():
+			group = self.run_report()["Umsatzerloese"]["current"]
+
+		self.assertAlmostEqual(group, own + other, places=2)
+
+	def test_an_account_of_a_group_says_whose_it_is(self):
+		"""The same number occurs once per company, and the link needs the company."""
+		self.book(self.revenue, 1000.0, "Credit")
+		abbreviation = frappe.get_cached_value("Company", TEST_COMPANY, "abbr")
+
+		with self.as_group():
+			row = self.run_report()[f"{REVENUE_NUMBER} BWA Test Erloese ({abbreviation})"]
+
+		self.assertEqual(row["company"], TEST_COMPANY)
+		self.assertEqual(row["account"], self.revenue)
+
+	def test_a_single_company_reads_only_its_own_ledger(self):
+		"""Reading a group must not change what a company on its own reads."""
+		self.book(self.revenue, 1000.0, "Credit")
+		row = self.run_report()[f"{REVENUE_NUMBER} BWA Test Erloese"]
+
+		self.assertEqual(row["company"], TEST_COMPANY)
+
+	# --- the proof on the same page ---------------------------------------
+
+	def test_the_summen_und_saldenliste_can_be_read_from_the_same_page(self):
+		self.book(self.revenue, 1000.0, "Credit")
+		columns, data = report.execute(
+			{
+				"company": TEST_COMPANY,
+				"bwa_schema": SCHEMA,
+				"fiscal_year": fiscal_year_for(IN_PERIOD),
+				"month": self.month_of(IN_PERIOD),
+				"evaluation": report.EVALUATION_ACCOUNT_BALANCES,
+			}
+		)
+
+		self.assertEqual(columns[0]["fieldname"], "account")
+		self.assertIn(self.revenue, [row["account"] for row in data])
 
 	# --- what the report refuses ------------------------------------------
 

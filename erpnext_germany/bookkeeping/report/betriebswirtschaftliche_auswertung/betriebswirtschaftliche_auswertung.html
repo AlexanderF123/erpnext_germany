@@ -2,6 +2,10 @@
 	The sheet as a tax advisor or a bank receives it: result lines set apart,
 	accounts indented under the line they belong to, and the period stated at
 	the top so a printed page can be filed without its context.
+
+	The page can also show the Summen- und Saldenliste for the same company and
+	month. Its columns are other columns, so the table below is laid out from
+	what the columns say they are rather than from where they stand.
 -->
 <style>
 	.print-format {
@@ -29,19 +33,26 @@
 	}
 </style>
 
-<h3 class="text-center" style="margin-top: 0">{%= __("Betriebswirtschaftliche Auswertung") %}</h3>
+{% var is_account_balances = filters.evaluation === "Summen- und Saldenliste"; %}
+{% var is_text = function (column) { return column.fieldtype === "Data" || column.fieldtype === "Link"; }; %}
+{% var month_label = is_account_balances ? moment().month(cint(filters.month) - 1).format("MMMM") : report.columns[1].label; %}
+{% var columns = report.columns.filter(function (column) { return column.fieldname !== "account_currency"; }); %}
+
+<h3 class="text-center" style="margin-top: 0">
+	{%= is_account_balances ? __("Summen- und Saldenliste") : __("Betriebswirtschaftliche Auswertung") %}
+</h3>
 <h5 class="text-center">{%= filters.company %}</h5>
 <h6 class="text-center">
-	{%= report.columns[1].label %} {%= filters.fiscal_year %}
+	{%= month_label %} {%= filters.fiscal_year %}
 	{% if (filters.cost_center) { %} &middot; {%= filters.cost_center %}{% } %}
-	{% if (filters.bwa_schema) { %} &middot; {%= filters.bwa_schema %}{% } %}
+	{% if (filters.bwa_schema && !is_account_balances) { %} &middot; {%= filters.bwa_schema %}{% } %}
 </h6>
 
 <table class="table table-condensed bwa-table">
 	<thead>
 		<tr>
-			{% for (var i = 0; i < report.columns.length; i++) { %}
-			<th class="{%= i === 0 ? '' : 'bwa-figure' %}">{%= report.columns[i].label %}</th>
+			{% for (var i = 0; i < columns.length; i++) { %}
+			<th class="{%= is_text(columns[i]) ? '' : 'bwa-figure' %}">{%= columns[i].label %}</th>
 			{% } %}
 		</tr>
 	</thead>
@@ -49,10 +60,12 @@
 		{% for (var j = 0; j < data.length; j++) { %}
 		{% var row = data[j]; %}
 		<tr class="{%= row.is_result ? 'bwa-result' : 'bwa-account' %}">
-			<td class="{%= row.indent ? 'bwa-indent' : '' %}">{%= row.label %}</td>
-			{% for (var k = 1; k < report.columns.length; k++) { %}
-			{% var column = report.columns[k]; %}
+			{% for (var k = 0; k < columns.length; k++) { %}
+			{% var column = columns[k]; %}
 			{% var value = row[column.fieldname]; %}
+			{% if (is_text(column)) { %}
+			<td class="{%= row.indent && k === 0 ? 'bwa-indent' : '' %}">{%= value || "" %}</td>
+			{% } else { %}
 			<td class="bwa-figure">
 				{% if (value === null || value === undefined) { %}
 				&ndash;
@@ -62,6 +75,7 @@
 				{%= format_currency(value) %}
 				{% } %}
 			</td>
+			{% } %}
 			{% } %}
 		</tr>
 		{% } %}
